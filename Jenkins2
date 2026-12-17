@@ -43,7 +43,7 @@ pipeline {
                 withEnv(["DOCKER_CONFIG=${env.WORKSPACE}\\.docker"]) {
                     withCredentials([
                         usernamePassword(
-                            credentialsId: 'github-ghcr-login',
+                            credentialsId: 'GitHub',
                             usernameVariable: 'GHCR_USER',
                             passwordVariable: 'GHCR_TOKEN'
                         )
