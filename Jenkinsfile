@@ -2,40 +2,71 @@ pipeline {
     agent any
 
     environment {
-        REGISTRY = "localhost:5000"
-        IMAGE_NAME = "abh-app"
+        DOCKER_IMAGE = 'my-python-app3'
+        IMAGE_TAG = 'latest'
+        CONTAINER_NAME = 'my-python-container'
+        APP_PORT = '5000'
     }
 
     stages {
-        stage('1. Checkout Code') {
+
+        // Stage 1: Build Docker Image
+        stage('Build Docker Image') {
             steps {
-                checkout scm
+                bat '''
+                    docker build -t %DOCKER_IMAGE%:%IMAGE_TAG% .
+                '''
             }
         }
 
-        stage('2. Application Build & Test') {
+        // Stage 2: Docker Environment Check
+        stage('Docker Environment Check') {
             steps {
-                bat 'C:\\Python315\\python.exe -m py_compile app.py'
+                powershell '''
+                    Write-Host "Windows User:"
+                    whoami
+
+                    Write-Host "Docker Version:"
+                    docker --version
+
+                    Write-Host "Docker Engine:"
+                    docker info --format "{{.ServerVersion}}"
+                '''
             }
         }
 
-        stage('3. Build & Tag Docker Image') {
+        // Stage 3: Deploy Container Locally
+        stage('Deploy Container') {
             steps {
-                bat "docker build -t ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} ."
-            }
-        }
+                bat '''
+                    docker stop %CONTAINER_NAME% 2>NUL
+                    docker rm %CONTAINER_NAME% 2>NUL
 
-        stage('4. Push Image to Registry') {
-            steps {
-                bat "docker push ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER}"
-               
+                    docker run -d ^
+                        --name %CONTAINER_NAME% ^
+                        -p %APP_PORT%:%APP_PORT% ^
+                        %DOCKER_IMAGE%:%IMAGE_TAG%
+
+                    docker ps
+                '''
             }
         }
     }
 
     post {
         success {
-            echo "Pipeline succeeded! Image ${REGISTRY}/${IMAGE_NAME}:${BUILD_NUMBER} is available locally and in the registry."
+            echo 'CI/CD Pipeline completed successfully!'
+            echo 'Docker image built locally.'
+            echo 'Application deployed successfully.'
+            echo 'Application URL: http://localhost:5000'
+        }
+
+        failure {
+            echo 'CI/CD Pipeline failed. Check the Console Output.'
+        }
+
+        always {
+            echo 'Pipeline execution completed.'
         }
     }
 }
