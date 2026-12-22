@@ -10,19 +10,13 @@ pipeline {
     }
 
     stages {
-
         // Stage 1: Verify Docker is accessible and Docker Desktop is running
         stage('Docker Environment Check') {
             steps {
                 powershell '''
-                    Write-Host "Windows User:"
-                    whoami
-
-                    Write-Host "Docker Version:"
-                    docker --version
-
-                    Write-Host "Docker Engine:"
-                    docker info --format "{{.ServerVersion}}"
+                    Write-Host "Windows User: $(whoami)"
+                    Write-Host "Docker Version: $(docker --version)"
+                    Write-Host "Docker Engine: $(docker info --format '{{.ServerVersion}}')"
                 '''
             }
         }
@@ -30,9 +24,7 @@ pipeline {
         // Stage 2: Build Docker Image
         stage('Build Docker Image') {
             steps {
-                bat '''
-                    docker build -t %DOCKER_IMAGE%:%IMAGE_TAG% .
-                '''
+                bat 'docker build -t %DOCKER_IMAGE%:%IMAGE_TAG% .'
             }
         }
 
@@ -42,12 +34,10 @@ pipeline {
                 bat '''
                     docker stop %CONTAINER_NAME% 2>NUL || exit /b 0
                     docker rm %CONTAINER_NAME% 2>NUL || exit /b 0
-
                     docker run -d ^
                         --name %CONTAINER_NAME% ^
                         -p %APP_PORT%:%APP_PORT% ^
                         %DOCKER_IMAGE%:%IMAGE_TAG%
-
                     docker ps
                 '''
             }
@@ -61,11 +51,9 @@ pipeline {
             echo 'Application deployed successfully.'
             echo 'Application URL: http://localhost:5000'
         }
-
         failure {
             echo 'CI/CD Pipeline failed. Check the Console Output.'
         }
-
         always {
             echo 'Pipeline execution completed.'
         }
