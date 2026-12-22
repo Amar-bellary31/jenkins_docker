@@ -6,20 +6,13 @@ pipeline {
         IMAGE_TAG = 'latest'
         CONTAINER_NAME = 'my-python-container'
         APP_PORT = '5000'
+        // Explicitly add Docker to Jenkins' runtime PATH
+        PATH = "C:\\Program Files\\Docker\\Docker\\resources\\bin;${env.PATH}"
     }
 
     stages {
 
-        // Stage 1: Build Docker Image
-        stage('Build Docker Image') {
-            steps {
-                bat '''
-                    docker build -t %DOCKER_IMAGE%:%IMAGE_TAG% .
-                '''
-            }
-        }
-
-        // Stage 2: Docker Environment Check
+        // Stage 1: Verify Docker is accessible and Docker Desktop is running
         stage('Docker Environment Check') {
             steps {
                 powershell '''
@@ -35,12 +28,21 @@ pipeline {
             }
         }
 
+        // Stage 2: Build Docker Image
+        stage('Build Docker Image') {
+            steps {
+                bat '''
+                    docker build -t %DOCKER_IMAGE%:%IMAGE_TAG% .
+                '''
+            }
+        }
+
         // Stage 3: Deploy Container Locally
         stage('Deploy Container') {
             steps {
                 bat '''
-                    docker stop %CONTAINER_NAME% 2>NUL
-                    docker rm %CONTAINER_NAME% 2>NUL
+                    docker stop %CONTAINER_NAME% 2>NUL || exit /b 0
+                    docker rm %CONTAINER_NAME% 2>NUL || exit /b 0
 
                     docker run -d ^
                         --name %CONTAINER_NAME% ^
